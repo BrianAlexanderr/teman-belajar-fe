@@ -259,7 +259,8 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                 userAnswers = emptyList(),
                 userCorrectness = emptyList(),
                 currentExplanationIndex = 0,
-                showExitConfirmation = false
+                showExitConfirmation = false,
+                isQuizFinished = true // Always finished in explanation mode
             ) 
         }
         
@@ -314,7 +315,8 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
                             quizId = quizId,
                             questions = mappedQuestions,
                             userAnswers = userAnswers,
-                            userCorrectness = userCorrectness
+                            userCorrectness = userCorrectness,
+                            isQuizFinished = true
                         )
                     }
                 } else {
@@ -485,6 +487,7 @@ class QuizViewModel(application: Application) : AndroidViewModel(application) {
         when (event) {
             QuizEvent.NavigateBack -> {
                 val state = _uiState.value
+                // Only show exit confirmation if quiz is NOT finished AND user has answers
                 if (state.questions.isNotEmpty() && !state.isQuizFinished && state.userAnswers.isNotEmpty()) {
                     _uiState.update { it.copy(showExitConfirmation = true) }
                 } else {

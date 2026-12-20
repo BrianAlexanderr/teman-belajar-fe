@@ -1,5 +1,6 @@
 package com.example.teman_belajar.quiz
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -30,6 +31,49 @@ fun QuizExplanationScreen(
     uiState: QuizUiState,
     onEvent: (QuizEvent) -> Unit
 ) {
+    // 1. Menangani tombol back sistem (gesture/hardware)
+    BackHandler {
+        onEvent(QuizEvent.NavigateBack)
+    }
+
+    // 2. Dialog Konfirmasi Keluar (Safety check jika progress terdeteksi belum selesai)
+    if (uiState.showExitConfirmation) {
+        AlertDialog(
+            onDismissRequest = { onEvent(QuizEvent.DismissExitConfirmation) },
+            title = {
+                Text(
+                    text = "Keluar Pembahasan?",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 18.sp,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            },
+            text = {
+                Text(
+                    text = "Apakah Anda yakin ingin kembali ke halaman sebelumnya?",
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = { onEvent(QuizEvent.ConfirmExitNoSave) },
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Purple),
+                    shape = RoundedCornerShape(8.dp)
+                ) {
+                    Text("Ya", color = Color.White)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { onEvent(QuizEvent.DismissExitConfirmation) }) {
+                    Text("Batal")
+                }
+            },
+            shape = RoundedCornerShape(16.dp),
+            containerColor = MaterialTheme.colorScheme.surface
+        )
+    }
+
     if (uiState.isLoading) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = AppColors.Purple)
@@ -42,7 +86,10 @@ fun QuizExplanationScreen(
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(text = uiState.errorMessage, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
                 Spacer(modifier = Modifier.height(16.dp))
-                Button(onClick = { onEvent(QuizEvent.NavigateBack) }) {
+                Button(
+                    onClick = { onEvent(QuizEvent.NavigateBack) },
+                    colors = ButtonDefaults.buttonColors(containerColor = AppColors.Purple)
+                ) {
                     Text("Kembali", color = Color.White)
                 }
             }

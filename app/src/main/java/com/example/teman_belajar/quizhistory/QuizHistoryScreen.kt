@@ -3,6 +3,7 @@ package com.example.teman_belajar.quizhistory
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -42,6 +43,18 @@ fun QuizHistoryScreen(
     LaunchedEffect(Unit) {
         onEvent(QuizHistoryEvent.RefreshHistory)
     }
+
+    val isDark = isSystemInDarkTheme()
+    
+    // Adaptive high-contrast colors for StatCards
+    val purpleIconBg = if (isDark) Color(0xFF4C1D95) else Color(0xFFF3E8FF)
+    val purpleIconColor = if (isDark) Color(0xFFD8B4FE) else Color(0xFF7E22CE)
+    
+    val greenIconBg = if (isDark) Color(0xFF064E3B) else Color(0xFFDCFCE7)
+    val greenIconColor = if (isDark) Color(0xFF86EFAC) else Color(0xFF15803D)
+    
+    val blueIconBg = if (isDark) Color(0xFF0C4A6E) else Color(0xFFE0F2FE)
+    val blueIconColor = if (isDark) Color(0xFF7DD3FC) else Color(0xFF0369A1)
 
     val filteredItems = when (uiState.selectedFilter) {
         "Lulus" -> uiState.historyItems.filter { it.score != null && it.score >= 70 }
@@ -90,24 +103,24 @@ fun QuizHistoryScreen(
                     StatCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.EmojiEvents,
-                        iconBgColor = Color(0xFFE9D5FF).copy(alpha = 0.4f),
-                        iconColor = Color(0xFF9333EA),
+                        iconBgColor = purpleIconBg,
+                        iconColor = purpleIconColor,
                         value = uiState.stats.totalQuizzes.toString(),
                         label = "Jumlah"
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.TrackChanges,
-                        iconBgColor = Color(0xFFBBF7D0).copy(alpha = 0.4f),
-                        iconColor = Color(0xFF16A34A),
+                        iconBgColor = greenIconBg,
+                        iconColor = greenIconColor,
                         value = "${uiState.stats.averageScore / 10}/10",
                         label = "Rata-rata"
                     )
                     StatCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Outlined.WorkspacePremium,
-                        iconBgColor = Color(0xFFBAE6FD).copy(alpha = 0.4f),
-                        iconColor = Color(0xFF0284C7),
+                        iconBgColor = blueIconBg,
+                        iconColor = blueIconColor,
                         value = uiState.stats.passedQuizzes.toString(),
                         label = "Lulus"
                     )
@@ -221,11 +234,28 @@ fun QuizHistoryCard(
     onContinueQuiz: () -> Unit,
     onClick: () -> Unit
 ) {
+    val isDark = isSystemInDarkTheme()
     val isFinished = item.score != null
     val score = item.score ?: 0
     val isHighScore = score >= 80
-    val badgeBgColor = if (isHighScore) Color(0xFFBBF7D0).copy(alpha = 0.5f) else Color(0xFFE9D5FF).copy(alpha = 0.5f)
-    val badgeTextColor = if (isHighScore) Color(0xFF16A34A) else Color(0xFF9333EA)
+
+    // Adaptive high-contrast colors for badges
+    val badgeBgColor = if (isHighScore) {
+        if (isDark) Color(0xFF064E3B) else Color(0xFFDCFCE7)
+    } else {
+        if (isDark) Color(0xFF4C1D95) else Color(0xFFF3E8FF)
+    }
+    
+    val badgeTextColor = if (isHighScore) {
+        if (isDark) Color(0xFF4ADE80) else Color(0xFF15803D)
+    } else {
+        if (isDark) Color(0xFFA78BFA) else Color(0xFF7E22CE)
+    }
+
+    // Adaptive high-contrast colors for Draft label
+    val draftBgColor = if (isDark) Color(0xFF7C2D12) else Color(0xFFFFEDD5)
+    val draftTextColor = if (isDark) Color(0xFFFB923C) else Color(0xFFC2410C)
+
     val displayScore = score / 10
 
     Card(
@@ -260,9 +290,9 @@ fun QuizHistoryCard(
                     }
                 } else {
                     Box(
-                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(Color(0xFFFFEDD5)).padding(horizontal = 10.dp, vertical = 4.dp)
+                        modifier = Modifier.clip(RoundedCornerShape(12.dp)).background(draftBgColor).padding(horizontal = 10.dp, vertical = 4.dp)
                     ) {
-                        Text(text = "Draf", color = Color(0xFFEA580C), fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        Text(text = "Draf", color = draftTextColor, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                     }
                 }
             }

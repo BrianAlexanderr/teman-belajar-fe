@@ -43,6 +43,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -193,7 +194,7 @@ fun FolderDetailScreen(
         if (isGranted) {
             takePictureLauncher.launch(null)
         } else {
-            Toast.makeText(context, "Izin kamera ditolak.", Toast.LENGTH_LONG).show()
+            Toast.makeText(context, "Izin kamera ditolak.", Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -277,16 +278,23 @@ fun FolderDetailScreen(
                         contentPadding = PaddingValues(start = 24.dp, top = 8.dp, end = 24.dp, bottom = if (uiState.isSummarySelectionMode) 120.dp else 24.dp)
                     ) {
                         item {
-                            val isDark = MaterialTheme.colorScheme.surface != Color.White
+                            val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+                            
                             val bannerBg = if (uiState.isSummarySelectionMode) {
-                                Brush.horizontalGradient(listOf(AppColors.Purple, AppColors.Purple))
+                                Brush.horizontalGradient(listOf(AppColors.Purple, Color(0xFF6D28D9)))
                             } else {
                                 if (isDark) {
-                                    Brush.horizontalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surfaceVariant))
+                                    // Deep dark purple gradient for Dark Mode
+                                    Brush.horizontalGradient(listOf(Color(0xFF2E1065), Color(0xFF4C1D95)))
                                 } else {
                                     Brush.horizontalGradient(listOf(AppColors.PurpleLight, AppColors.DecorationBot))
                                 }
                             }
+
+                            val bannerTitleColor = if (uiState.isSummarySelectionMode || isDark) Color.White else MaterialTheme.colorScheme.onSurface
+                            val bannerDescColor = if (uiState.isSummarySelectionMode || isDark) Color.White.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant
+                            val iconContainerColor = if (uiState.isSummarySelectionMode || isDark) Color.White.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surface
+                            val iconTintColor = if (uiState.isSummarySelectionMode || isDark) Color.White else AppColors.Purple
 
                             Card(
                                 onClick = {
@@ -298,16 +306,16 @@ fun FolderDetailScreen(
                                 },
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(16.dp),
-                                border = if (uiState.isSummarySelectionMode) null else BorderStroke(1.dp, AppColors.PurpleDot.copy(alpha = 0.5f)),
+                                border = if (uiState.isSummarySelectionMode || isDark) null else BorderStroke(1.dp, AppColors.PurpleDot.copy(alpha = 0.5f)),
                                 colors = CardDefaults.cardColors(containerColor = Color.Transparent)
                             ) {
                                 Box(modifier = Modifier.background(bannerBg).padding(16.dp)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(
-                                            modifier = Modifier.size(48.dp).clip(CircleShape).background(if (uiState.isSummarySelectionMode) Color.White else MaterialTheme.colorScheme.surface),
+                                            modifier = Modifier.size(48.dp).clip(CircleShape).background(iconContainerColor),
                                             contentAlignment = Alignment.Center
                                         ) {
-                                            Icon(Icons.Outlined.AutoAwesome, null, tint = AppColors.Purple, modifier = Modifier.size(24.dp))
+                                            Icon(Icons.Outlined.AutoAwesome, null, tint = iconTintColor, modifier = Modifier.size(24.dp))
                                         }
                                         Spacer(modifier = Modifier.width(16.dp))
                                         Column(modifier = Modifier.weight(1f)) {
@@ -315,12 +323,12 @@ fun FolderDetailScreen(
                                                 text = if (uiState.isSummarySelectionMode) "Batalkan Pilihan" else "Ringkasan AI",
                                                 fontWeight = FontWeight.Bold,
                                                 fontSize = 16.sp,
-                                                color = if (uiState.isSummarySelectionMode) Color.White else MaterialTheme.colorScheme.onSurface
+                                                color = bannerTitleColor
                                             )
                                             Text(
                                                 text = if (uiState.isSummarySelectionMode) "Klik kembali untuk membatalkan materi." else "Ringkasan materi belajar instan.",
                                                 fontSize = 12.sp,
-                                                color = if (uiState.isSummarySelectionMode) Color.White.copy(alpha = 0.9f) else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                color = bannerDescColor,
                                                 lineHeight = 16.sp
                                             )
                                         }
@@ -560,11 +568,12 @@ fun FolderDetailScreen(
 
 @Composable
 private fun SmartSummaryCard(file: DummyFile, modifier: Modifier = Modifier, onClick: () -> Unit, onOptions: () -> Unit) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     Card(
         modifier = modifier.clickable { onClick() },
         shape = RoundedCornerShape(10.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        border = BorderStroke(1.dp, AppColors.Purple.copy(alpha = 0.5f))
+        colors = CardDefaults.cardColors(containerColor = if (isDark) Color(0xFF262626) else MaterialTheme.colorScheme.surfaceVariant),
+        border = BorderStroke(1.dp, AppColors.Purple.copy(alpha = if (isDark) 0.3f else 0.5f))
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
@@ -589,11 +598,21 @@ private fun CourseMaterialCard(
     onOptions: () -> Unit, 
     onDownload: () -> Unit
 ) {
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
     val isImage = file.mimeType.startsWith("image") || file.name.lowercase().let { it.endsWith(".jpg") || it.endsWith(".png") }
+    
+    val containerColor = if (isSelectionMode && isSelected) {
+        AppColors.Purple.copy(alpha = if (isDark) 0.2f else 0.08f)
+    } else if (isImage) {
+        Color.Transparent
+    } else {
+        MaterialTheme.colorScheme.surface
+    }
+
     Card(
         modifier = modifier.height(110.dp).clickable { onClick() }, 
         shape = RoundedCornerShape(12.dp), 
-        colors = CardDefaults.cardColors(containerColor = if (isSelectionMode && isSelected) AppColors.Purple.copy(alpha = 0.08f) else if (isImage) Color.Transparent else MaterialTheme.colorScheme.surface), 
+        colors = CardDefaults.cardColors(containerColor = containerColor),
         border = BorderStroke(if (isSelectionMode && isSelected) 1.5.dp else 1.dp, if (isSelectionMode && isSelected) AppColors.Purple else MaterialTheme.colorScheme.outlineVariant)
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
